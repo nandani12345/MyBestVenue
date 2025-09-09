@@ -1,0 +1,212 @@
+import { useEffect, useState } from "react";
+import { FaStar, FaHeart, FaRegHeart } from "react-icons/fa";
+import { MdLocationOn } from "react-icons/md";
+import { MapPin } from 'lucide-react';
+import { IoIosArrowForward } from "react-icons/io";
+import { Link, useNavigate } from "react-router-dom";
+import { useGetlatestVendorTypeDataQuery } from "../../features/vendors/vendorAPI";
+
+
+const FeaturedVendors = ({ showAll = false }) => {
+  const [favorites, setFavorites] = useState([]);
+  const navigate = useNavigate();
+  const { data: vendorsData, isLoading, error } = useGetlatestVendorTypeDataQuery();
+
+  // console.log("vendorsDatafff", vendorsData)
+
+  const toggleFavorite = (e, id) => {
+    e.stopPropagation();
+    setFavorites((prev) =>
+      prev.includes(id) ? prev.filter((fid) => fid !== id) : [...prev, id]
+    );
+  };
+
+  const handleVendorClick = (vendor) => {
+    navigate(`/preview-profile/${vendor.id}`);
+  };
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  if (isLoading) {
+    return <div className="text-center py-10">Loading vendors...</div>;
+  }
+
+  if (error) {
+    return <div className="text-center py-10 text-red-500">Error loading vendors: {error.message}</div>;
+  }
+
+  // Format vendors data according to our display needs
+  const formattedVendors = vendorsData?.data?.map(vendor => ({
+    id: vendor._id,
+    image: vendor.profilePicture || vendor.galleryImages?.[0]?.url,
+    category: vendor.vendorType,
+    name: vendor.businessName,
+    location: vendor.serviceAreas?.length > 0
+      ? vendor.serviceAreas[0]
+      : vendor.address?.city && vendor.address?.state
+        ? `${vendor.address.city}, ${vendor.address.state}`
+        : vendor.address?.city || vendor.address?.state || 'Location not specified',
+    rating: 4.5,
+    reviews: 0,
+    services: vendor.services,
+    price: vendor.pricingRange && vendor.pricingRange.min && vendor.pricingRange.max
+      ? `₹${vendor.pricingRange.min.toLocaleString()} - ₹${vendor.pricingRange.max.toLocaleString()}`
+      : 'Price on request'
+  })) || [];
+
+  // Show all vendors if showAll is true, otherwise show only 4
+  const displayedVendors = showAll ? formattedVendors : formattedVendors.slice(0, 4);
+
+  return (
+    <div className="lg:mx-16 px-4 md:px-10 xl:px-20 py-10">
+      <div className="flex flex- justify-between items-start sm:items-center mb-6 gap-4">
+        <h3 className="font-semibold text-gray-800 font-serif">Latest Vendors By Category</h3>
+        {!showAll && formattedVendors.length > 4 && (
+          <Link style={{ textDecoration: 'none' }} to="/featurevendors" className="flex text-[#052038] hover:underline">
+            <p className="text-[#052038] hover:text-black">View All</p>
+            <IoIosArrowForward className="ml-1 mt-1 text-[#052038]" />
+          </Link>
+        )}
+      </div>
+
+      <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {displayedVendors.map((vendor) => (
+          <div
+            key={vendor.id}
+            className="bg-white rounded-lg shadow-sm hover:shadow-md transition overflow-hidden cursor-pointer"
+            onClick={() => handleVendorClick(vendor)}
+          >
+            <div className="relative group">
+              <img
+                src={vendor.image || 'default-vendor-image.jpg'}
+                alt={vendor.name}
+                className="w-full h-48 sm:h-56 object-cover transition-transform duration-300 transform group-hover:scale-105"
+              />
+              <button
+                onClick={(e) => toggleFavorite(e, vendor.id)}
+                className="absolute top-3 right-3 bg-white border border-gray-300 rounded p-1 shadow flex items-center justify-center w-8 h-8 text-gray-800"
+              >
+                {favorites.includes(vendor.id) ? (
+                  <FaHeart className="text-red-500" />
+                ) : (
+                  <FaRegHeart />
+                )}
+              </button>
+            </div>
+            {/* Details */}
+            <div className="flex flex-col justify-between flex-grow p-2 font-serif">
+              <div>
+
+
+                <p className="text-xs text-gray-500 mb-1 uppercase">{vendor.category || "Vendor"}</p>
+                <div className="flex justify-between items-center gap-2 mb-2">
+                  <h5 className="text-md font-semibold truncate max-w-[65%] font-serif">
+                    {vendor.businessName || vendor.name || "Vendor Name"}
+                  </h5>
+
+                  <div className="flex items-center gap-1 text-sm font-semibold text-gray-800 bg-blue-50 border rounded-full px-2 py-1 w-fit shadow-sm">
+                    <FaStar size={18} className="text-yellow-500" />
+                    <span>{vendor.rating || "5.0"}</span>
+                  </div>
+
+                </div>
+
+
+                {/* Location */}
+                <div className="flex items-center text-sm text-gray-500 gap-1 mb-1">
+                  <MapPin size={14} />
+                  {/* <span className="truncate">{vendor.serviceAreas?.join(", ") || "Location not specified"}</span> */}
+                  <span className="truncate">{vendor.location || "Location not specified"}</span>
+                  {/* <span className="before:content-['•'] before:mx-1">{vendor.vendorType || "Category"}</span> */}
+                </div>
+
+                {/* Tags */}
+                <div className="flex items-center flex-wrap gap-2 text-xs text-gray-600 mt-1">
+
+                </div>
+              </div>
+
+              {/* Price / Rooms / Pax */}
+
+
+
+              <div className="border-t mt-3 pt-3 text-sm text-gray-800">
+
+                <div className="flex items-start gap-8 mb-2">
+                  {/* Veg price */}
+                  <div>
+                    <div className="text-xs text-gray-500">Veg</div>
+                    <div className="text-base font-semibold text-gray-800">
+                      ₹ {vendor.priceVeg || "999"} <span className="text-xs font-normal text-gray-500">per plate</span>
+                    </div>
+                  </div>
+
+                  {/* Non-Veg price */}
+                  <div>
+                    <div className="text-xs text-gray-500">Non veg</div>
+                    <div className="text-base font-semibold text-gray-800">
+                      ₹ {vendor.priceNonVeg || "1,200"} <span className="text-xs font-normal text-gray-500">per plate</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Capacity, Rooms, and More */}
+                <div className="flex flex-wrap gap-3 text-xs text-gray-600">
+
+
+                  <span className="text-gray-600   p-1 rounded"
+                    onClick={() => handleVendorClick(vendor._id)}
+                  >
+
+                    {(() => {
+                      let raw = vendor.services || [];
+                      let vendorServices = Array.isArray(raw)
+                        ? raw.length === 1 && typeof raw[0] === "string"
+                          ? raw[0].split(',').map(s => s.trim())
+                          : raw
+                        : [];
+
+                      return vendorServices.length > 0 ? (
+                        <div className="flex flex-wrap gap-2 "
+
+                        >
+
+                          {vendorServices.slice(0, 2).map((service, index) => (
+
+                            <span
+                              key={index}
+                              className="bg-sky-100 text-gray-800 text-sm px-2 py-1 rounded-md  "
+
+                            >
+                              {service}
+                            </span>
+                          ))}
+                          {vendorServices.length > 2 && (
+                            <span className="text-sm text-gray-600 hover:underline">
+                              +{vendorServices.length - 2} more
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-sm text-gray-400">No services available</span>
+                      );
+                    })()}
+
+
+                  </span>
+                </div>
+              </div>
+
+
+
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default FeaturedVendors;
